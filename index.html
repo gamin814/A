@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CMS DESIGN · 教师工作台</title>
+<style>
+  :root{
+    --bg:#eef0fb;
+    --side:#171a35;
+    --side-2:#20244a;
+    --nav:#11132b;
+    --primary:#5b5bef;
+    --primary-2:#7b6cf6;
+    --ink:#1f2340;
+    --muted:#8b90a8;
+    --line:#eef0f7;
+    --card:#ffffff;
+    --green:#22c58b;
+    --shadow:0 10px 30px rgba(31,35,64,.08);
+    --shadow-hover:0 18px 40px rgba(91,91,239,.22);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
+    background:var(--bg);color:var(--ink);
+    display:flex;min-height:100vh;overflow-x:hidden;
+  }
+
+  /* ============ 左侧导航 ============ */
+  .sidebar{
+    width:230px;flex-shrink:0;background:var(--side);color:#c7cbe6;
+    padding:22px 16px 40px;position:sticky;top:0;height:100vh;overflow-y:auto;
+    transition:width .3s ease;
+  }
+  .sidebar::-webkit-scrollbar{width:0}
+  .brand{display:flex;align-items:center;gap:12px;padding:0 6px 26px}
+  .brand .logo{
+    width:42px;height:42px;border-radius:13px;display:grid;place-items:center;
+    background:linear-gradient(135deg,#5b5bef,#a78bfa);font-weight:800;color:#fff;font-size:18px;
+    box-shadow:0 8px 20px rgba(91,91,239,.5);transition:transform .4s cubic-bezier(.34,1.56,.64,1)}
+  .brand:hover .logo{transform:rotate(-8deg) scale(1.08)}
+  .brand .name{font-weight:800;font-size:20px;letter-spacing:1px;color:#fff}
+  .nav-item{
+    display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:12px;
+    cursor:pointer;position:relative;font-size:14.5px;margin-bottom:4px;
+    transition:background .25s,color .25s,transform .25s}
+  .nav-item .ic{width:20px;height:20px;flex-shrink:0;transition:transform .35s}
+  .nav-item .chev{margin-left:auto;opacity:.5;transition:transform .3s}
+  .nav-item:hover{background:var(--side-2);color:#fff;transform:translateX(6px)}
+  .nav-item:hover .ic{transform:scale(1.2) rotate(-6deg)}
+  .nav-item:hover .chev{transform:rotate(90deg)}
+  .nav-item.active{background:linear-gradient(90deg,rgba(91,91,239,.9),rgba(123,108,246,.35));color:#fff}
+  .nav-item.active::before{content:"";position:absolute;left:-16px;top:50%;transform:translateY(-50%);
+    width:4px;height:60%;border-radius:0 4px 4px 0;background:var(--primary-2)}
+  .sub-pill{display:inline-flex;align-items:center;padding:7px 16px;border-radius:20px;
+    background:rgba(255,255,255,.08);font-size:12.5px;cursor:pointer;margin:2px 0 10px 14px;transition:.25s}
+  .sub-pill:hover,.sub-pill.on{background:var(--primary);color:#fff;transform:scale(1.05)}
+
+  /* ============ 主体 ============ */
+  .main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .topbar{
+    height:64px;background:var(--nav);display:flex;align-items:center;
+    padding:0 26px;color:#d7daf0;position:sticky;top:0;z-index:20}
+  .topbar .toggle{font-size:22px;cursor:pointer;transition:transform .3s}
+  .topbar .toggle:hover{transform:translateX(4px)}
+  .topbar .right{margin-left:auto;display:flex;align-items:center;gap:22px;font-size:14px}
+  .topbar .right a{color:#d7daf0;text-decoration:none;position:relative;cursor:pointer;transition:color .25s}
+  .topbar .right a::after{content:"";position:absolute;left:0;bottom:-6px;height:2px;width:0;background:var(--primary-2);transition:width .3s}
+  .topbar .right a:hover{color:#fff}.topbar .right a:hover::after{width:100%}
+  .bell{position:relative;cursor:pointer;font-size:20px;transition:transform .3s}
+  .bell:hover{transform:scale(1.15) rotate(12deg)}
+  .bell .dot{position:absolute;top:-6px;right:-8px;background:#ff5b7f;color:#fff;font-size:10px;
+    padding:1px 5px;border-radius:10px;font-weight:700}
+  .avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#7b6cf6,#5b5bef);
+    display:grid;place-items:center;color:#fff;cursor:pointer;border:2px solid transparent;transition:.3s}
+  .avatar:hover{border-color:#fff;transform:scale(1.08)}
+
+  .content{padding:24px 30px 40px;display:grid;grid-template-columns:1fr 320px;gap:24px}
+  .crumb{grid-column:1/-1;font-size:13px;color:var(--muted);margin-bottom:-6px}
+  .crumb b{color:var(--primary)}
+
+  /* 公告条 */
+  .notice{grid-column:1;background:#fff;border-radius:16px;box-shadow:var(--shadow);
+    padding:15px 20px;display:flex;align-items:center;gap:14px;font-size:13.5px;overflow:hidden;position:relative;transition:.3s}
+  .notice:hover{box-shadow:var(--shadow-hover)}
+  .notice .spk{font-size:18px;animation:sway 2.4s ease-in-out infinite}
+  @keyframes sway{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+  .notice .tag{background:#fff1f2;color:#ff5b7f;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:700}
+  .notice .more{margin-left:auto;color:var(--primary);cursor:pointer;font-weight:600;white-space:nowrap}
+  .notice .more:hover{text-decoration:underline}
+
+  /* 统计卡片 */
+  .stats{grid-column:1;display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+  .stat{background:#fff;border-radius:16px;box-shadow:var(--shadow);padding:20px;position:relative;
+    overflow:hidden;cursor:pointer;transition:transform .35s cubic-bezier(.34,1.56,.64,1),box-shadow .35s}
+  .stat::after{content:"";position:absolute;inset:0;border-radius:16px;padding:1.5px;
+    background:linear-gradient(135deg,var(--primary),transparent 60%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .35s}
+  .stat:hover{transform:translateY(-8px);box-shadow:var(--shadow-hover)}
+  .stat:hover::after{opacity:1}
+  .stat .lbl{font-size:13px;color:var(--muted)}
+  .stat .num{font-size:32px;font-weight:800;margin:10px 0 6px}
+  .stat .num small{font-size:14px;color:var(--muted);font-weight:500;margin-left:3px}
+  .stat .sub{font-size:12px;color:var(--muted)}
+  .stat .sub .up{color:var(--green);font-weight:700}
+  .stat .sub .down{color:#ff5b7f;font-weight:700}
+  .stat .corner{position:absolute;right:18px;top:18px;width:34px;height:34px;border-radius:10px;
+    display:grid;place-items:center;font-size:16px;transition:transform .4s}
+  .stat:hover .corner{transform:rotate(360deg) scale(1.15)}
+  .c1{background:#eef0ff;color:var(--primary)}.c2{background:#e9f8f1;color:var(--green)}
+  .c3{background:#fff3e6;color:#ff9a3c}.c4{background:#fdeef3;color:#ff5b7f}
+
+  /* 通用面板 */
+  .panel{background:#fff;border-radius:16px;box-shadow:var(--shadow);padding:22px}
+  .panel h3{font-size:16px;margin-bottom:4px}
+  .panel .head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .panel .head .more{font-size:13px;color:var(--muted);cursor:pointer}
+  .panel .head .more:hover{color:var(--primary)}
+
+  /* 常用功能 */
+  .funcs{grid-column:1}
+  .func-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}
+  .func{display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px 6px;border-radius:14px;
+    cursor:pointer;transition:background .3s,transform .3s}
+  .func:hover{background:#f5f6ff;transform:translateY(-5px)}
+  .func .fi{width:62px;height:62px;border-radius:18px;display:grid;place-items:center;font-size:26px;
+    background:linear-gradient(135deg,#eef0ff,#f6f2ff);transition:transform .4s cubic-bezier(.34,1.56,.64,1),box-shadow .4s}
+  .func:hover .fi{transform:translateY(-4px) scale(1.12);box-shadow:0 12px 24px rgba(91,91,239,.28)}
+  .func span{font-size:13px}
+  .dots{display:flex;gap:6px;justify-content:center;margin-top:14px}
+  .dots i{width:18px;height:5px;border-radius:3px;background:#e3e5f5;transition:.3s;cursor:pointer}
+  .dots i.on,.dots i:hover{background:var(--primary);width:26px}
+
+  /* 课程列表 */
+  .courses{grid-column:1}
+  .tabs{display:flex;gap:12px;align-items:center;margin-bottom:18px}
+  .tab{padding:9px 18px;border-radius:22px;font-size:13.5px;cursor:pointer;border:1px solid var(--line);
+    background:#fff;transition:.25s}
+  .tab:hover{border-color:var(--primary);color:var(--primary);transform:translateY(-2px)}
+  .tab.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+  .course-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .course{border:1px solid var(--line);border-radius:14px;padding:16px;cursor:pointer;position:relative;
+    transition:transform .3s,box-shadow .3s,border-color .3s}
+  .course:hover{transform:translateY(-6px);box-shadow:var(--shadow-hover);border-color:transparent}
+  .course .top{display:flex;align-items:center;gap:10px}
+  .course .badge{width:34px;height:34px;border-radius:9px;color:#fff;font-weight:700;font-size:13px;
+    display:grid;place-items:center}
+  .course .ct{font-weight:700;font-size:14.5px}
+  .course .cd{font-size:12px;color:var(--muted);margin:8px 0 14px}
+  .course .bar{height:6px;border-radius:4px;background:#eef0f7;overflow:hidden}
+  .course .bar i{display:block;height:100%;width:35%;border-radius:4px;background:linear-gradient(90deg,#5b5bef,#a78bfa);
+    transition:width .8s ease}
+  .course:hover .bar i{width:78%}
+  .course .meta{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:10px}
+  .course .star{position:absolute;right:14px;top:14px;color:#ffce3d;cursor:pointer;transition:transform .3s}
+  .course .star:hover{transform:scale(1.3) rotate(20deg)}
+
+  /* 右侧栏 */
+  .side-right{grid-column:2;grid-row:2/7;display:flex;flex-direction:column;gap:20px}
+  .user-card{background:#fff;border-radius:16px;box-shadow:var(--shadow);padding:22px;text-align:center}
+  .user-card .ava{width:64px;height:64px;border-radius:50%;margin:0 auto 12px;
+    background:linear-gradient(135deg,#5b5bef,#a78bfa);display:grid;place-items:center;color:#fff;font-size:24px;
+    transition:transform .5s}
+  .user-card:hover .ava{transform:scale(1.1) rotate(360deg)}
+  .user-card .un{font-weight:700;font-size:16px}
+  .user-card .ur{font-size:12px;color:var(--muted);margin-top:3px}
+  .mini-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+  .mini{background:#f6f7fc;border-radius:12px;padding:14px 6px;cursor:pointer;transition:.3s}
+  .mini:hover{background:#eef0ff;transform:translateY(-4px)}
+  .mini .n{font-size:18px;font-weight:800}.mini .t{font-size:11px;color:var(--muted);margin-top:3px}
+  .countdown{margin-top:18px;background:linear-gradient(90deg,#fdeef3,#eef0ff);border-radius:12px;
+    padding:14px;font-size:13.5px;font-weight:600;color:var(--primary)}
+  .countdown b{font-family:monospace;font-size:16px}
+
+  .chart-card{background:#fff;border-radius:16px;box-shadow:var(--shadow);padding:22px;transition:.3s}
+  .chart-card:hover{box-shadow:var(--shadow-hover)}
+  .chart-card .big{font-size:30px;font-weight:800;text-align:right}
+  .chart-card .up{font-size:12px;color:var(--green)}
+  .line{width:100%;height:120px}
+  .line path.dash{transition:stroke-dashoffset 1.4s ease}
+  .legend{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:6px}
+  .radar{width:100%;height:230px}
+  .score-tag{background:var(--primary);color:#fff;border-radius:10px;padding:8px 16px;font-weight:800;
+    display:inline-block;box-shadow:0 8px 18px rgba(91,91,239,.4);animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+
+  /* 底部横幅 */
+  .banner{grid-column:1/-1;border-radius:20px;padding:38px 44px;position:relative;overflow:hidden;
+    background:linear-gradient(120deg,#6d7bff,#8b5cf6 55%,#a855f7);color:#fff;cursor:pointer;transition:.4s}
+  .banner:hover{transform:translateY(-4px);box-shadow:0 24px 50px rgba(139,92,246,.45)}
+  .banner h2{font-size:34px;font-weight:900;letter-spacing:1px}
+  .banner p{font-size:16px;margin-top:10px;opacity:.9}
+  .banner .deco{position:absolute;right:60px;top:50%;transform:translateY(-50%);font-size:90px;opacity:.25;
+    transition:transform .6s}
+  .banner:hover .deco{transform:translateY(-50%) rotate(-15deg) scale(1.1)}
+
+  @media(max-width:1180px){.content{grid-template-columns:1fr}.side-right{grid-column:1;grid-row:auto}
+    .func-grid{grid-template-columns:repeat(3,1fr)}.course-grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+  <!-- 左侧导航 -->
+  <aside class="sidebar">
+    <div class="brand"><div class="logo">C</div><div class="name">CMS DESIGN</div></div>
+    <div class="nav-item active">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/></svg>
+      教师首页<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="sub-pill on">概览</div>
+    <div class="nav-item"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M9 7h7M9 11h7"/></svg>课程管理<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></div>
+    <div class="nav-item"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg>教务中心<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></div>
+    <div class="nav-item"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>营销管理<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></div>
+    <div class="nav-item"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>数据中心<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></div>
+    <div class="nav-item"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l9 4-9 4-9-4 9-4z"/><path d="M3 10v6l9 4 9-4v-6"/></svg>CRM系统<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></div>
+    <div class="nav-item"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/></svg>销管系统<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></div>
+    <div class="nav-item"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 10h5a2 2 0 0 1 0 4H9"/></svg>财务管理<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></div>
+    <div class="nav-item"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>定制后台<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></div>
+    <div class="nav-item"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 .9-1 1.7M12 17h.01"/></svg>帮助中心<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></div>
+  </aside>
+
+  <!-- 主体 -->
+  <div class="main">
+    <div class="topbar">
+      <span class="toggle">≡</span>
+      <div class="right">
+        <a>进入官网</a><a>下载更多</a>
+        <span class="bell">🔔<span class="dot">99+</span></span>
+        <span class="avatar">👤</span>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="crumb">教师首页 / <b>概览</b></div>
+
+      <!-- 公告 -->
+      <div class="notice">
+        <span class="spk">📢</span>
+        <span class="tag">重要</span>
+        <span>《虎课网发布者注册协议》之收益补充协议 · 续约通知</span>
+        <span style="color:#c7cbe0;margin-left:8px">NEW 2022-02-22</span>
+        <span class="more">查看更多 ›</span>
+      </div>
+
+      <!-- 统计 -->
+      <div class="stats">
+        <div class="stat"><div class="corner c1">💬</div><div class="lbl">点评作业数</div><div class="num">27<small>份</small></div><div class="sub">较昨日环比 <span class="down">-72%</span></div></div>
+        <div class="stat"><div class="corner c2">⭐</div><div class="lbl">学员评价数</div><div class="num">63</div><div class="sub">待评价 8 条</div></div>
+        <div class="stat"><div class="corner c3">❓</div><div class="lbl">课程答疑</div><div class="num">5<span>条</span></div><div class="sub">未解答 2 · 待回复 3</div></div>
+        <div class="stat"><div class="corner c4">📅</div><div class="lbl">出勤率</div><div class="num">223</div><div class="sub">出勤率环比 <span class="up">↑ 5%</span></div></div>
+      </div>
+
+      <!-- 常用功能 -->
+      <div class="panel funcs">
+        <div class="head"><h3>常用功能</h3><span class="more">查看更多 ⋮</span></div>
+        <div class="func-grid">
+          <div class="func"><div class="fi">📚</div><span>课程管理</span></div>
+          <div class="func"><div class="fi">🎬</div><span>视频管理</span></div>
+          <div class="func"><div class="fi">🗂️</div><span>资料管理</span></div>
+          <div class="func"><div class="fi">📣</div><span>营销中心</span></div>
+          <div class="func"><div class="fi">🎫</div><span>兑换码</span></div>
+          <div class="func"><div class="fi">🚀</div><span>创建训练营</span></div>
+        </div>
+        <div class="dots"><i class="on"></i><i></i></div>
+      </div>
+
+      <!-- 课程列表 -->
+      <div class="panel courses">
+        <div class="head"><h3 style="display:flex;gap:14px"><span style="color:var(--ink)">课程列表</span><span style="color:var(--muted);font-weight:400;font-size:14px">我的收藏</span></h3><span class="more">查看更多 ⋮</span></div>
+        <div class="tabs">
+          <div class="tab on">近30天课程 ▾</div>
+          <div class="tab">免费课程</div>
+          <div class="tab">付费课程</div>
+          <div class="tab" style="margin-left:auto;border:none;color:var(--muted)">切换列表 ≣</div>
+        </div>
+        <div class="course-grid" id="courseGrid"></div>
+      </div>
+
+      <!-- 右侧栏 -->
+      <div class="side-right">
+        <div class="user-card">
+          <div class="ava">🧑‍🏫</div>
+          <div class="un">苍耳是谁呀</div>
+          <div class="ur">特约讲师</div>
+          <div class="mini-stats">
+            <div class="mini"><div class="n">368</div><div class="t">管理课程数</div></div>
+            <div class="mini"><div class="n">89</div><div class="t">TSCI评分</div></div>
+            <div class="mini"><div class="n">64</div><div class="t">新增评分</div></div>
+          </div>
+          <div class="countdown">距离直播还有：<b id="cd">01:30:23</b></div>
+        </div>
+
+        <div class="chart-card">
+          <div class="head" style="margin-bottom:6px"><h3>机构好评率</h3><span class="up">同比上升 30%</span></div>
+          <div class="big">93%</div>
+          <svg class="line" viewBox="0 0 280 110" preserveAspectRatio="none">
+            <defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#5b5bef" stop-opacity=".35"/><stop offset="100%" stop-color="#5b5bef" stop-opacity="0"/></linearGradient></defs>
+            <path d="M10,70 C60,95 90,40 130,55 C170,70 210,25 270,45 L270,110 L10,110 Z" fill="url(#lg)"/>
+            <path class="dash" id="linePath" d="M10,70 C60,95 90,40 130,55 C170,70 210,25 270,45" fill="none" stroke="#5b5bef" stroke-width="2.5"/>
+          </svg>
+          <div class="legend"><span>8月</span><span>9月</span><span>10月</span><span>11月</span></div>
+        </div>
+
+        <div class="chart-card">
+          <div class="head"><h3>TSCI评分</h3><span class="score-tag">89 分</span></div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:6px">2021年11月22日 各项评分指标</div>
+          <svg class="radar" viewBox="0 0 240 240" id="radar"></svg>
+        </div>
+      </div>
+
+      <!-- 底部横幅 -->
+      <div class="banner">
+        <h2>六大功能上线</h2>
+        <p>作业、评分、营销一站全链路</p>
+        <div class="deco">📦</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // 课程卡片数据
+  const courses=[
+    {t:'B端体验设计突破班',d:'2021/05/20 周四 20:30-22:30',p:35,teach:'牛MO王老师',c:'#22c58b',star:true},
+    {t:'B端体验设计突破班',d:'2021/05/20 周四 20:30-22:30',p:35,teach:'牛MO王老师',c:'#5b5bef',star:true},
+    {t:'B端体验设计突破班',d:'2021/05/20 周四 20:30-22:30',p:35,teach:'牛MO王老师',c:'#5b5bef',star:false},
+    {t:'B端体验设计突破班',d:'2021/05/20 周四 20:30-22:30',p:35,teach:'牛MO王老师',c:'#5b5bef',star:false},
+    {t:'B端体验设计突破班',d:'2021/05/20 周四 20:30-22:30',p:35,teach:'牛MO王老师',c:'#22c58b',star:false},
+    {t:'B端体验设计突破班',d:'2021/05/20 周四 20:30-22:30',p:35,teach:'牛MO王老师',c:'#22c58b',star:false},
+  ];
+  const grid=document.getElementById('courseGrid');
+  courses.forEach(o=>{
+    const el=document.createElement('div');el.className='course';
+    el.innerHTML=`<span class="star">${o.star?'★':'☆'}</span>
+      <div class="top"><div class="badge" style="background:${o.c}">UI</div><div class="ct">${o.t}</div></div>
+      <div class="cd">${o.d}</div>
+      <div class="bar"><i style="width:${o.p}%"></i></div>
+      <div class="meta"><span>当前授课进度 ${o.p}%</span><span>👤 ${o.teach}</span></div>`;
+    el.querySelector('.star').addEventListener('click',e=>{e.stopPropagation();
+      const s=e.currentTarget;s.textContent=s.textContent==='★'?'☆':'★';});
+    grid.appendChild(el);
+  });
+
+  // 折线绘制动画
+  const lp=document.getElementById('linePath');
+  const len=lp.getTotalLength();
+  lp.style.strokeDasharray=len;lp.style.strokeDashoffset=len;
+  requestAnimationFrame(()=>{setTimeout(()=>{lp.style.strokeDashoffset=0;},200);});
+
+  // 雷达图
+  (function(){
+    const svg=document.getElementById('radar');const cx=120,cy=120,R=92;
+    const labels=['完课率','好评率','参评率','兜底率','复购率','体验课通过率','退费率'];
+    const data=[0.62,0.8,0.4,0.7,0.55,0.85,0.5];
+    let g='';
+    for(let r=1;r<=4;r++){let pts='';for(let i=0;i<7;i++){const a=-Math.PI/2+i*2*Math.PI/7;pts+=`${cx+Math.cos(a)*R*r/4},${cy+Math.sin(a)*R*r/4} `;}
+      g+=`<polygon points="${pts}" fill="none" stroke="#e8eaf6" stroke-width="1"/>`;}
+    for(let i=0;i<7;i++){const a=-Math.PI/2+i*2*Math.PI/7;g+=`<line x1="${cx}" y1="${cy}" x2="${cx+Math.cos(a)*R}" y2="${cy+Math.sin(a)*R}" stroke="#e8eaf6"/>`;
+      const lx=cx+Math.cos(a)*(R+16),ly=cy+Math.sin(a)*(R+16);
+      g+=`<text x="${lx}" y="${ly}" font-size="10" fill="#8b90a8" text-anchor="middle" dominant-baseline="middle">${labels[i]}</text>`;}
+    let dp='';for(let i=0;i<7;i++){const a=-Math.PI/2+i*2*Math.PI/7;dp+=`${cx+Math.cos(a)*R*data[i]},${cy+Math.sin(a)*R*data[i]} `;}
+    g+=`<polygon points="${dp}" fill="rgba(91,91,239,.22)" stroke="#5b5bef" stroke-width="2"/>`;
+    for(let i=0;i<7;i++){const a=-Math.PI/2+i*2*Math.PI/7;const px=cx+Math.cos(a)*R*data[i],py=cy+Math.sin(a)*R*data[i];
+      g+=`<circle cx="${px}" cy="${py}" r="3" fill="#5b5bef"><animate attributeName="r" values="3;5;3" dur="2s" repeatCount="indefinite" begin="${i*.2}s"/></circle>`;}
+    svg.innerHTML=g;
+  })();
+
+  // tab 切换
+  document.querySelectorAll('.tab').forEach(t=>{if(t.textContent.includes('切换'))return;
+    t.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));t.classList.add('on');});});
+  document.querySelectorAll('.sub-pill').forEach(p=>p.addEventListener('click',()=>{
+    document.querySelectorAll('.sub-pill').forEach(x=>x.classList.remove('on'));p.classList.add('on');}));
+  document.querySelectorAll('.nav-item').forEach(n=>n.addEventListener('click',()=>{
+    document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));n.classList.add('active');}));
+  document.querySelectorAll('.dots i').forEach(d=>d.addEventListener('click',()=>{
+    document.querySelectorAll('.dots i').forEach(x=>x.classList.remove('on'));d.classList.add('on');}));
+
+  // 直播倒计时
+  let s=1*3600+30*60+23;const cd=document.getElementById('cd');
+  setInterval(()=>{s--;if(s<0)s=3600*2;const h=String(Math.floor(s/3600)).padStart(2,'0');
+    const m=String(Math.floor(s%3600/60)).padStart(2,'0');const ss=String(s%60).padStart(2,'0');cd.textContent=`${h}:${m}:${ss}`;},1000);
+</script>
+</body>
+</html>
